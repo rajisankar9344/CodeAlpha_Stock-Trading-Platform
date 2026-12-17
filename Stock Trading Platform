@@ -1,0 +1,377 @@
+
+import java.util.ArrayList;
+import java.util.Scanner;
+
+class Stock {
+    String symbol;
+    String companyName;
+    double price;
+
+    Stock(String symbol, String companyName, double price) {
+        this.symbol = symbol;
+        this.companyName = companyName;
+        this.price = price;
+    }
+
+    void display() {
+        System.out.printf("%-10s %-20s Rs. %.2f%n",
+                symbol, companyName, price);
+    }
+}
+
+class Transaction {
+    String type;
+    String stockSymbol;
+    int quantity;
+    double price;
+    double total;
+
+    Transaction(String type, String stockSymbol,
+                int quantity, double price) {
+        this.type = type;
+        this.stockSymbol = stockSymbol;
+        this.quantity = quantity;
+        this.price = price;
+        this.total = quantity * price;
+    }
+
+    void display() {
+        System.out.printf("%-8s %-10s %-8d Rs. %.2f%n",
+                type, stockSymbol, quantity, total);
+    }
+}
+
+class PortfolioSnapshot {
+    double value;
+
+    PortfolioSnapshot(double value) {
+        this.value = value;
+    }
+}
+
+class Portfolio {
+    private double balance = 100000;
+
+    ArrayList<Stock> stocks = new ArrayList<>();
+    ArrayList<Transaction> transactions = new ArrayList<>();
+    ArrayList<PortfolioSnapshot> history = new ArrayList<>();
+
+    // Find stock using symbol
+    Stock findStock(String symbol) {
+        for (Stock stock : stocks) {
+            if (stock.symbol.equalsIgnoreCase(symbol)) {
+                return stock;
+            }
+        }
+        return null;
+    }
+
+    // Find stock quantity owned
+    int getQuantity(String symbol) {
+        int quantity = 0;
+
+        for (Transaction t : transactions) {
+            if (t.stockSymbol.equalsIgnoreCase(symbol)) {
+                if (t.type.equals("BUY")) {
+                    quantity += t.quantity;
+                } else if (t.type.equals("SELL")) {
+                    quantity -= t.quantity;
+                }
+            }
+        }
+
+        return quantity;
+    }
+
+    // Buy stocks
+    void buyStock(String symbol, int quantity) {
+        Stock stock = findStock(symbol);
+
+        if (stock == null || quantity <= 0) {
+            System.out.println("Invalid stock or quantity!");
+            return;
+        }
+
+        double cost = stock.price * quantity;
+
+        if (cost > balance) {
+            System.out.println("Insufficient balance!");
+            return;
+        }
+
+        balance -= cost;
+
+        transactions.add(new Transaction(
+                "BUY", symbol.toUpperCase(),
+                quantity, stock.price));
+
+        saveSnapshot();
+
+        System.out.println("Stock purchased successfully!");
+        System.out.println("Amount paid: Rs. " + cost);
+    }
+
+    // Sell stocks
+    void sellStock(String symbol, int quantity) {
+        Stock stock = findStock(symbol);
+
+        if (stock == null || quantity <= 0) {
+            System.out.println("Invalid stock or quantity!");
+            return;
+        }
+
+        int owned = getQuantity(symbol);
+
+        if (quantity > owned) {
+            System.out.println("You don't own enough shares!");
+            return;
+        }
+
+        double amount = stock.price * quantity;
+
+        balance += amount;
+
+        transactions.add(new Transaction(
+                "SELL", symbol.toUpperCase(),
+                quantity, stock.price));
+
+        saveSnapshot();
+
+        System.out.println("Stock sold successfully!");
+        System.out.println("Amount received: Rs. " + amount);
+    }
+
+    // Calculate total portfolio value
+    double getPortfolioValue() {
+        double total = balance;
+
+        for (Stock stock : stocks) {
+            int quantity = getQuantity(stock.symbol);
+            total += quantity * stock.price;
+        }
+
+        return total;
+    }
+
+    // Display portfolio
+    void displayPortfolio() {
+        System.out.println("\n========== MY PORTFOLIO ==========");
+
+        System.out.printf("Available Balance: Rs. %.2f%n", balance);
+
+        System.out.println("\nStock Holdings:");
+
+        boolean found = false;
+
+        for (Stock stock : stocks) {
+            int quantity = getQuantity(stock.symbol);
+
+            if (quantity > 0) {
+                found = true;
+
+                System.out.printf(
+                    "%s | Quantity: %d | Price: Rs. %.2f | Value: Rs. %.2f%n",
+                    stock.symbol, quantity, stock.price,
+                    quantity * stock.price);
+            }
+        }
+
+        if (!found) {
+            System.out.println("No stocks purchased yet.");
+        }
+
+        System.out.printf(
+            "\nTotal Portfolio Value: Rs. %.2f%n",
+            getPortfolioValue());
+
+        System.out.printf(
+            "Profit/Loss: Rs. %.2f%n",
+            getPortfolioValue() - 100000);
+    }
+
+    // Transaction history
+    void displayTransactions() {
+        System.out.println("\n========== TRANSACTION HISTORY ==========");
+
+        if (transactions.isEmpty()) {
+            System.out.println("No transactions available.");
+            return;
+        }
+
+        System.out.printf("%-8s %-10s %-8s %s%n",
+                "TYPE", "STOCK", "QTY", "TOTAL");
+
+        for (Transaction t : transactions) {
+            t.display();
+        }
+    }
+
+    // Save portfolio performance
+    void saveSnapshot() {
+        history.add(new PortfolioSnapshot(getPortfolioValue()));
+    }
+
+    void displayPerformance() {
+        System.out.println("\n========== PORTFOLIO PERFORMANCE ==========");
+
+        if (history.isEmpty()) {
+            System.out.println("No performance history available.");
+            return;
+        }
+
+        int day = 1;
+
+        for (PortfolioSnapshot snapshot : history) {
+            System.out.printf("Snapshot %d: Rs. %.2f%n",
+                    day++, snapshot.value);
+        }
+
+        System.out.printf("Current Value: Rs. %.2f%n",
+                getPortfolioValue());
+    }
+
+    // Update simulated market prices
+    void updatePrice(String symbol, double newPrice) {
+        Stock stock = findStock(symbol);
+
+        if (stock == null || newPrice <= 0) {
+            System.out.println("Invalid stock or price!");
+            return;
+        }
+
+        stock.price = newPrice;
+        saveSnapshot();
+
+        System.out.println("Market price updated successfully!");
+    }
+}
+
+public class StockTradingPlatform {
+
+    static Scanner sc = new Scanner(System.in);
+
+    static Portfolio portfolio = new Portfolio();
+
+    static void displayMarket() {
+        System.out.println("\n========== STOCK MARKET ==========");
+        System.out.printf("%-10s %-20s %s%n",
+                "SYMBOL", "COMPANY", "PRICE");
+
+        for (Stock stock : portfolio.stocks) {
+            stock.display();
+        }
+    }
+
+    static void initializeStocks() {
+        portfolio.stocks.add(
+            new Stock("TCS", "Tata Consultancy", 3500));
+
+        portfolio.stocks.add(
+            new Stock("INFY", "Infosys", 1800));
+
+        portfolio.stocks.add(
+            new Stock("RELIANCE", "Reliance", 2900));
+
+        portfolio.stocks.add(
+            new Stock("HDFC", "HDFC Bank", 1700));
+
+        portfolio.stocks.add(
+            new Stock("WIPRO", "Wipro", 550));
+    }
+
+    public static void main(String[] args) {
+
+        initializeStocks();
+
+        int choice;
+
+        System.out.println("Welcome to Stock Trading Platform!");
+        System.out.println("Starting Balance: Rs. 100000");
+
+        do {
+            System.out.println("\n================================");
+            System.out.println("       STOCK TRADING PLATFORM");
+            System.out.println("================================");
+
+            System.out.println("1. View Market Data");
+            System.out.println("2. Buy Stocks");
+            System.out.println("3. Sell Stocks");
+            System.out.println("4. View My Portfolio");
+            System.out.println("5. Transaction History");
+            System.out.println("6. Update Market Price");
+            System.out.println("7. Portfolio Performance");
+            System.out.println("8. Exit");
+
+            System.out.print("Enter your choice: ");
+            choice = sc.nextInt();
+
+            String symbol;
+            int quantity;
+
+            switch (choice) {
+
+                case 1:
+                    displayMarket();
+                    break;
+
+                case 2:
+                    displayMarket();
+
+                    System.out.print("Enter Stock Symbol: ");
+                    symbol = sc.next();
+
+                    System.out.print("Enter Quantity: ");
+                    quantity = sc.nextInt();
+
+                    portfolio.buyStock(symbol, quantity);
+                    break;
+
+                case 3:
+                    displayMarket();
+
+                    System.out.print("Enter Stock Symbol: ");
+                    symbol = sc.next();
+
+                    System.out.print("Enter Quantity: ");
+                    quantity = sc.nextInt();
+
+                    portfolio.sellStock(symbol, quantity);
+                    break;
+
+                case 4:
+                    portfolio.displayPortfolio();
+                    break;
+
+                case 5:
+                    portfolio.displayTransactions();
+                    break;
+
+                case 6:
+                    displayMarket();
+
+                    System.out.print("Enter Stock Symbol: ");
+                    symbol = sc.next();
+
+                    System.out.print("Enter New Price: ");
+                    double price = sc.nextDouble();
+
+                    portfolio.updatePrice(symbol, price);
+                    break;
+
+                case 7:
+                    portfolio.displayPerformance();
+                    break;
+
+                case 8:
+                    System.out.println("Thank you for trading!");
+                    break;
+
+                default:
+                    System.out.println("Invalid choice!");
+            }
+
+        } while (choice != 8);
+
+        sc.close();
+    }
+}
